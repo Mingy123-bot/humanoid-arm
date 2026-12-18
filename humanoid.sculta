@@ -1,0 +1,87 @@
+# NEMA 17 humanoid, single motorised shoulder via 45deg bevel pair.
+# Z-up, all dimensions mm. Apex of both bevel pitch cones sits at (0,0,0) = shoulder height.
+units("mm")
+
+# ---- shared gear numbers -------------------------------------------------
+m    = 1.5            # module
+zt   = 20             # teeth, both gears -> 1:1
+rp   = m * zt / 2     # pitch radius 15
+fw   = 8              # face width along the pitch cone
+hw   = fw * cos(pi / 4)   # 5.657 axial band height for a 45deg cone
+s_in = 1 - fw / (rp / sin(pi / 4))   # inner-end taper scale 0.6229
+tap  = s_in - 1       # deform taper factor, apex lands exactly on z = 0
+bore = 2.55           # 5.1 dia bore for the 5 mm NEMA 17 shaft
+
+# ---- bevel blank: involute spur gear tapered into a 45deg pitch cone ------
+# local z: 0 = big end, hw = small end, apex is at z = +rp
+def _bev() = gear(zt, module=m, h=hw, bore=0, z0=0)
+  | deform("taper", axis=z, factor=tap)
+
+# ---- NEMA 17 reference (not printed) -------------------------------------
+nema17 = box(42.3, 42.3, 40, z0=-64)
+  | add(cyl(11, 2, z0=-24))
+  | add(cyl(2.5, 24, z0=-24))
+  | mat("nema17_steel", color=(0.20, 0.21, 0.23), metallic=0.8, roughness=0.45)
+
+# ---- drive pinion: sits on the motor shaft, axis +Z, apex up -------------
+drive_pinion = _bev()
+  | move(0, 0, -15)                                    # big end z=-15, apex z=0
+  | add(cyl(8, 9, z0=-20))                             # hub, r=8 so the flare is 45deg
+  | add(cone(8, 13, 5, z0=-20))                        # 45deg flare into the gear back
+  | cut(cyl(bore, 14, z0=-22))                         # shaft bore through
+  | cut(cyl(1.4, 16, axis=y, at=(0, 0, -18)))          # M3 grub-screw hole
+  | mat("brass", color=(0.82, 0.66, 0.28), metallic=0.85, roughness=0.30)
+
+# ---- driven gear: axis +X, hub = journal + square drive for the arm ------
+arm_geared = _bev()
+  | rot(0, 0, 180 / zt)                                # tooth phase for meshing
+  | rot(0, -90, 0)                                     # local +z -> world -X
+  | move(15, 0, 0)                                     # big end x=15, apex x=0
+  | add(cyl(5.8, 25, axis=x, at=(23.5, 0, 0)))         # journal x 11..36
+  | add(cone(5.8, 13, 12, z0=0) | rot(0, -90, 0) | move(27, 0, 0))   # stiffening flare x 15..27
+  | add(cyl(8, 4, axis=x, at=(34, 0, 0)))              # thrust collar x 32..36
+  | add(box(12, 10, 10, at=(42, 0, 0)))                # square drive x 36..48
+  | cut(cyl(1.3, 24, axis=y, at=(42, 0, 0)))           # M3 self-tap arm screw
+  | mat("brass_arm", color=(0.80, 0.62, 0.26), metallic=0.85, roughness=0.32)
+
+# ---- arm (prints flat, identical left + right) ---------------------------
+arm = cyl(9.5, 12, axis=x, at=(42, 0, 0))              # shoulder hub x 36..48
+  | cut(box(20, 10.1, 10.1, at=(42, 0, 0)))            # square socket
+  | cut(cyl(1.3, 24, axis=y, at=(42, 0, 0)))           # M3 self-tap into the stub
+  | add(box(10, 12, 40, at=(42, 0, -29)))              # upper arm z -9..-49
+  | add(box(8.5, 10, 34, at=(42, 1, -61)))             # forearm z -44..-78
+  | add(box(9, 12, 12, at=(42, 1, -84)))               # hand z -78..-90
+  | mat("shell", color=(0.30, 0.52, 0.78), metallic=0.1, roughness=0.55)
+
+arm_left = arm | move(-84, 0, 0)                       # same part, other stub
+
+# ---- torso: shell, motor shelf, legs, head -------------------------------
+_cav  = box(58, 63, 86, at=(0, -8.5, -24))             # open-backed cavity
+_shelf = box(60, 48, 4, at=(0, 0, -22))                 # motor mount shelf, motor hangs under it
+_sh   = [cyl(1.7, 8, at=(-15.5 + 31 * (i % 2), -15.5 + 31 * floor(i / 2), -22)) for i in range(4)]
+
+_head = box(34, 30, 30, at=(0, 0, 44)) | bevel(vertical, 4, segs=3)
+_head = _head | add(box(4, 20, 6, at=(16, 0, 47)))     # visor
+
+torso = box(64, 52, 92, z0=-70)                         # z -70..22
+  | cut(_cav)
+  | add(_shelf)
+  | cut(cyl(11.1, 8, at=(0, 0, -22)))                   # 22 mm boss relief
+  | cut(_sh)                                            # 4x M3 motor screws
+  | cut(cyl(6.2, 12, axis=x, at=(30.5, 0, 0)))          # shoulder bearing bore
+  | add(box(15, 22, 44, at=(18, 2, -91)))               # right leg
+  | add(box(15, 22, 44, at=(-18, 2, -91)))              # left leg
+  | add(box(15, 30, 7, at=(18, 6, -116)))               # right foot
+  | add(box(15, 30, 7, at=(-18, 6, -116)))              # left foot
+  | cut(box(43.6, 43.6, 14, at=(0, 0, -69)))            # motor drops in from below
+  | add(cyl(7, 10, at=(0, 0, 25)))                      # neck
+  | add(_head)                                          # head
+  | add(cyl(8, 4, axis=x, at=(-34, 0, 0)))              # left shoulder collar
+  | add(box(12, 10, 10, at=(-42, 0, 0)))                # left square stub
+  | cut(cyl(1.3, 24, axis=y, at=(-42, 0, 0)))           # M3 self-tap for the left arm
+  | mat("shell_white", color=(0.88, 0.89, 0.90), metallic=0.0, roughness=0.5)
+
+clearance(torso, arm_geared)
+clearance(drive_pinion, arm_geared)
+clearance(nema17, torso)
+clearance(arm, arm_geared)
