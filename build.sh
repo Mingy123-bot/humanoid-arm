@@ -16,7 +16,14 @@ emit() {  # $1 = output file, $2 = trailing sculta lines
   $S eval --scene --strict --out "$1" /tmp/humanoid_part.sculta | tail -3
 }
 
-emit parts/torso.stl       'del("arm"); del("arm_left"); del("arm_geared"); del("drive_pinion"); del("nema17"); torso = torso | align_z0(0)'
-emit parts/drive_pinion.stl 'del("arm"); del("arm_left"); del("arm_geared"); del("torso"); del("nema17"); drive_pinion = drive_pinion | align_z0(0)'
-emit parts/arm_geared.stl  'del("arm"); del("arm_left"); del("drive_pinion"); del("torso"); del("nema17"); arm_geared = arm_geared | rot(0, 90, 0) | align_z0(0)'
-emit parts/arm.stl         'del("arm_left"); del("arm_geared"); del("drive_pinion"); del("torso"); del("nema17"); arm = arm | rot(90, 0, 0) | align_z0(0)'
+KEEP_TORSO='del("arm"); del("arm_left"); del("arm_geared"); del("drive_pinion"); del("nema17"); del("panel")'
+KEEP_PANEL='del("arm"); del("arm_left"); del("arm_geared"); del("drive_pinion"); del("nema17"); del("torso")'
+KEEP_PINION='del("arm"); del("arm_left"); del("arm_geared"); del("torso"); del("nema17"); del("panel")'
+KEEP_GEAR='del("arm"); del("arm_left"); del("drive_pinion"); del("torso"); del("nema17"); del("panel")'
+KEEP_ARM='del("arm_left"); del("arm_geared"); del("drive_pinion"); del("torso"); del("nema17"); del("panel")'
+
+emit parts/torso.stl        "$KEEP_TORSO; torso = torso | align_z0(0)"
+emit parts/back_panel.stl   "$KEEP_PANEL; panel = panel | rot(-90, 0, 0) | align_z0(0)"
+emit parts/drive_pinion.stl "$KEEP_PINION; drive_pinion = drive_pinion | align_z0(0)"
+emit parts/arm_geared.stl   "$KEEP_GEAR; arm_geared = arm_geared | rot(0, 90, 0) | align_z0(0)"
+emit parts/arm.stl          "$KEEP_ARM; arm = arm | rot(90, 0, 0) | align_z0(0)"
