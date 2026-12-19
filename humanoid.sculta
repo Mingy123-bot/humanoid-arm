@@ -1,6 +1,7 @@
 # NEMA 17 humanoid, single motorised shoulder via 45deg bevel pair.
 # Z-up, all dimensions mm. Apex of both bevel pitch cones sits at (0,0,0) = shoulder height.
-# Overall height 148 mm (head top z=+50, feet z=-98).
+# Overall height 148.5 mm (head top z=+50, feet z=-98.5).
+# Assembly: motor slides in from the OPEN BACK (the legs block any bottom-up insertion),
 units("mm")
 
 # ---- shared gear numbers -------------------------------------------------
@@ -22,7 +23,7 @@ def _bev() = gear(zt, module=m, h=hw, bore=0, z0=0)
 # ---- NEMA 17 reference (not printed) -------------------------------------
 nema17 = box(42.3, 42.3, 40, z0=-59.5)
   | add(cyl(11, 2, z0=-19.5))
-  | add(cyl(2.5, 24, z0=-19.5))
+  | add(cyl(2.5, 22, z0=-19.5))
   | mat("nema17_steel", color=(0.20, 0.21, 0.23), metallic=0.8, roughness=0.45)
 
 # ---- drive pinion: sits on the motor shaft, axis +Z, apex up -------------
@@ -30,7 +31,7 @@ drive_pinion = _bev()
   | move(0, 0, -12.5)                                  # big end z=-12.5, apex z=0
   | add(cyl(8, 7, z0=-15.5))                           # hub, bottom lands on the shelf top
   | add(cone(8, r_rt, 3, z0=-15.5))                    # ~45deg flare into the gear back
-  | add(cyl(11, 2, z0=-17.5))                          # flange stops on the motor boss -> sets pinion height, flat print base
+  | add(cyl(9, 2, z0=-17.5))                           # flange stops on the motor boss -> sets pinion height, flat print base
   | cut(cyl(bore, 14, z0=-18))                         # shaft bore through
   | cut(cyl(1.4, 16, axis=y, at=(0, 0, -14)))          # M3 grub-screw hole
   | mat("brass", color=(0.82, 0.66, 0.28), metallic=0.85, roughness=0.30)
@@ -59,7 +60,7 @@ arm = cyl(9.5, 12, axis=x, at=(39, 0, 0))              # shoulder hub x 33..45
 arm_left = arm | move(-78, 0, 0)                       # same part, other stub
 
 # ---- torso: shell, motor shelf, legs, head -------------------------------
-_cav  = box(52, 62, 75.5, at=(0, -9, -21.75))          # open-backed cavity -59.5..16
+_cav  = box(52, 62, 77, at=(0, -9, -22.5))             # open-backed cavity -61..16 (1.5 under the motor)
 _shelf = box(54, 44, 3.5, at=(0, 0, -17.75))            # motor shelf -19.5..-16
 _sh   = [cyl(1.7, 8, at=(-15.5 + 31 * (i % 2), -15.5 + 31 * floor(i / 2), -17.75)) for i in range(4)]
 _lug  = [cyl(2.2, 20, axis=y, at=(24.5 - 49 * (i % 2), -15, 11.5 - 67 * floor(i / 2))) for i in range(4)]
@@ -67,17 +68,18 @@ _lug  = [cyl(2.2, 20, axis=y, at=(24.5 - 49 * (i % 2), -15, 11.5 - 67 * floor(i 
 _head = box(30, 26, 26, at=(0, 0, 37)) | bevel(vertical, 3.5, segs=3)
 _head = _head | add(box(4, 18, 5, at=(14, 0, 39)))     # visor
 
-torso = box(58, 50, 81.5, z0=-62.5)                     # x +-29, y +-25, z -62.5..19
+torso = box(58, 50, 83, z0=-64)                         # x +-29, y +-25, z -64..19
   | cut(_cav)
   | add(_shelf)
-  | cut(cyl(14.6, 8, at=(0, 0, -17.75)))                # 29.2 hole: pinion (27.5) drops through with the motor
+  | cut(cyl(11.4, 8, at=(0, 0, -17.75)))                # U-slot: shaft + 22 mm boss slide in from the back
+  | cut(box(22.8, 40, 8, at=(0, -20, -17.75)))          # ... open through the shelf's back edge
   | cut(_sh)                                            # 4x M3 motor screws
   | cut(cyl(6.8, 12, axis=x, at=(27.5, 0, 0)))          # shoulder bore 13.6 dia for the 11.6 journal -> 1.0 mm radial
-  | add(box(15, 22, 30, at=(18, 2, -78)))               # right leg
-  | add(box(15, 22, 30, at=(-18, 2, -78)))              # left leg
-  | add(box(15, 28, 6, at=(18, 5, -95)))                # right foot
-  | add(box(15, 28, 6, at=(-18, 5, -95)))               # left foot
-  | cut(box(43.6, 43.6, 14, at=(0, 0, -61.5)))          # motor drops in from below
+  | add(box(15, 22, 30, at=(18, 2, -78.5)))             # right leg
+  | add(box(15, 22, 30, at=(-18, 2, -78.5)))            # left leg
+  | add(box(15, 28, 6, at=(18, 5, -95.5)))              # right foot
+  | add(box(15, 28, 6, at=(-18, 5, -95.5)))             # left foot
+  | cut(box(43.6, 43.6, 14, at=(0, 0, -63)))            # cable / connector relief under the motor
   | add(cyl(7, 6, at=(0, 0, 22)))                       # neck
   | add(_head)                                          # head
   | add(cyl(8, 4, axis=x, at=(-31, 0, 0)))              # left shoulder collar x -33..-29
@@ -88,7 +90,7 @@ torso = box(58, 50, 81.5, z0=-62.5)                     # x +-29, y +-25, z -62.
   | mat("shell_white", color=(0.88, 0.89, 0.90), metallic=0.0, roughness=0.5)
 
 # ---- back panel: screws on last, after motor + gears are in --------------
-panel = box(58, 3, 81.5, at=(0, -26.5, -21.75))          # closes the shell, y -28..-25
+panel = box(58, 3, 83, at=(0, -26.5, -22.5))             # closes the shell, y -28..-25, z -64..19
   | cut([cyl(1.7, 10, axis=y, at=(24.5 - 49 * (i % 2), -26.5, 11.5 - 67 * floor(i / 2))) for i in range(4)])
   | mat("shell_white", color=(0.88, 0.89, 0.90), metallic=0.0, roughness=0.5)
 
