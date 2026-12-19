@@ -1,10 +1,17 @@
 # NEMA 17 humanoid (42x34 motor), single motorised shoulder via 45deg bevel pair.
 # Z-up, all dimensions mm. Apex of both bevel pitch cones sits at (0,0,0) = shoulder height.
 # Overall height 140.6 mm (head top z=+50, feet z=-90.6).
-# Torso is open-backed: the motor slides in from the back into a 1.5 mm-wall pocket and is
-# captured by its 34 mm height between the floor and the shelf - no motor screws. The shoulder
-# gear goes in through the bore from inside; the ring is hammered onto its neck from outside.
+# Torso: slide the motor in from the back into a 1.5 mm-wall pocket on the floor, shelf above it, clamp the motor
+# between the pocket front wall and the screw-on back panel (torso back face is flush with the
+# 42.3 motor's back face, so the panel pinches it). The shoulder gear goes in through the bore from
+# inside; the ring is hammered onto its neck from outside. Torso prints front-face-down: the four
+# back-panel screw columns run the full depth so they print as vertical tubes from the bed.
 units("mm")
+
+y_back  = -21.2       # torso back face = pocket front wall (21.1) - motor depth (42.3)
+y_front = 25.0        # torso front (chest) face - printed face down
+y_mid   = (y_back + y_front) / 2   # 1.9, torso centre in y
+td      = y_front - y_back         # 46.2, torso depth
 
 # ---- shared gear numbers -------------------------------------------------
 m    = 1.25           # module
@@ -29,10 +36,10 @@ def _bev() = gear(zt, module=m, h=hw, bore=0, z0=0)
   | deform("taper", axis=z, factor=tap)
 
 # ---- motor reference: 42x34 series B0878 (not printed) -------------------
-nema17 = box(42.3, 42.3, 34, z0=z_floor + 0.1)
+nema17 = box(42.3, 42.3, 34, at=(0, -0.05, 0), z0=z_floor + 0.1)
   | add(cyl(11, 2, z0=z_flange))
   | add(cyl(2.5, 22, z0=z_flange))
-  | add(box(16, 5, 10, at=(0, -23.65, -48.5)))         # PH-6P connector, points out the open back
+  | add(box(16, 5, 10, at=(0, -23.7, -48.5)))          # PH-6P connector, points out the back panel notch
   | mat("nema17_steel", color=(0.20, 0.21, 0.23), metallic=0.8, roughness=0.45)
 
 # ---- drive pinion: sits on the motor shaft, axis +Z, apex up -------------
@@ -91,16 +98,19 @@ arm_left = arm | move(-78, 0, 0)                       # same part, other stub
 
 # ---- torso: floor + motor pocket + shelf + legs + head, open back -------
 _cav  = box(52, 62, 69.6, at=(0, -9, -18.8))           # cavity x+-26, y -40..22, z -53.6..16
-_shelf = box(54, 44, 3.5, at=(0, 0, -17.75))            # shelf z -19.5..-16, motor flange bears here
+_shelf = box(54, 43.2, 3.5, at=(0, 0.4, -17.75))        # shelf z -19.5..-16, motor flange bears here
 _ph   = z_flange - z_floor                               # pocket wall height 34.1
 _pz   = (z_flange + z_floor) / 2                          # pocket wall mid height -36.55
-_pock = box(1.5, 45.2, _ph, at=(21.85, 0, _pz))          # right pocket wall  x 21.1..22.6
-  | add(box(1.5, 45.2, _ph, at=(-21.85, 0, _pz)))        # left pocket wall
-  | add(box(45.2, 1.5, _ph, at=(0, 21.85, _pz)))         # front pocket wall (back stays open)
+_pock = box(1.5, 43.8, _ph, at=(21.85, 0.7, _pz))        # right pocket wall  x 21.1..22.6, y -21.2..22.6
+  | add(box(1.5, 43.8, _ph, at=(-21.85, 0.7, _pz)))      # left pocket wall
+  | add(box(45.2, 1.5, _ph, at=(0, 21.85, _pz)))         # front pocket wall, carries the motor in +y
+  # 4 full-depth screw columns for the back panel: bed (front face) to back face, print vertical
+_sc   = [cyl(3.8, td, axis=y, at=(25.1 - 50.2 * (i % 2), y_mid, 15 - 66 * floor(i / 2))) for i in range(4)]
+_sh   = [cyl(2.35, td + 2, axis=y, at=(25.1 - 50.2 * (i % 2), y_mid, 15 - 66 * floor(i / 2))) for i in range(4)]
 
 _head = box(30, 26, 26, at=(0, 0, 37)) | bevel(vertical, 3.5, segs=3)
 
-torso = box(58, 50, 75.6, z0=z_base)                    # x +-29, y +-25, z -56.6..19
+torso = box(58, td, 75.6, at=(0, y_mid, -18.8))         # x +-29, y -21.2..25, z -56.6..19
   | cut(_cav)
   | add(_shelf)
   | add(_pock)                                          # 1.5 mm pocket walls: flex to grip the motor
@@ -116,6 +126,14 @@ torso = box(58, 50, 75.6, z0=z_base)                    # x +-29, y +-25, z -56.
   | add(cyl(8, 4, axis=x, at=(-31, 0, 0)))              # left shoulder collar x -33..-29
   | add(box(12, 10, 10, at=(-39, 0, 0)))                # left square stub x -45..-33
   | cut(cyl(1.3, 24, axis=y, at=(-39, 0, 0)))           # M3 self-tap for the left arm
+  | add(_sc)                                            # 4 back-panel screw columns, back to front
+  | cut(_sh)                                            # 4.7 mm heat-set insert holes, through
+  | mat("shell_white", color=(0.88, 0.89, 0.90), metallic=0.0, roughness=0.5)
+
+# ---- back panel: 3 mm plate flush on the torso back, 4 x M3 clearance holes, cable notch ----
+panel = box(58, 3, 75.6, at=(0, -22.7, -18.8))          # y -24.2..-21.2, z -56.6..19
+  | cut([cyl(1.7, 10, axis=y, at=(25.1 - 50.2 * (i % 2), -22.7, 15 - 66 * floor(i / 2))) for i in range(4)])
+  | cut(box(20, 6, 15, at=(0, -22.7, -49.1)))           # motor connector / cable notch, open to the bottom edge
   | mat("shell_white", color=(0.88, 0.89, 0.90), metallic=0.0, roughness=0.5)
 
 clearance(torso, arm_geared)
@@ -124,4 +142,6 @@ clearance(ring, arm_geared)      # INTERSECTING by design: 0.1/side press fit on
 clearance(ring_driver, arm_geared)   # 0.1/side clearance over the square drive
 clearance(drive_pinion, arm_geared)
 clearance(nema17, torso)         # INTERSECTING by design: 0.05/side pocket grip
+clearance(nema17, panel)         # CONTACT: panel pinches the motor against the pocket front wall
+clearance(panel, torso)          # CONTACT on the back face
 clearance(arm, arm_geared)

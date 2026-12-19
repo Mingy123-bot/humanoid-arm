@@ -17,13 +17,14 @@ emit() {  # $1 = output file, $2 = trailing sculta lines
 }
 
 # every emit keeps exactly one printed part; the motor reference always goes
-drop() { for n in arm arm_left arm_geared drive_pinion torso nema17 ring ring_driver; do
+drop() { for n in arm arm_left arm_geared drive_pinion torso nema17 ring ring_driver panel; do
            case " $1 " in *" $n "*) ;; *) printf 'del("%s"); ' "$n" ;; esac
          done; }
 
-emit parts/torso.stl        "$(drop torso) torso = torso | align_z0(0)"
+emit parts/torso.stl        "$(drop torso) torso = torso | rot(-90, 0, 0) | align_z0(0)"   # printed front face down
 emit parts/drive_pinion.stl "$(drop drive_pinion) drive_pinion = drive_pinion | align_z0(0)"
 emit parts/arm_geared.stl   "$(drop arm_geared) arm_geared = arm_geared | rot(0, 90, 0) | align_z0(0)"
 emit parts/arm.stl          "$(drop arm) arm = arm | rot(90, 0, 0) | align_z0(0)"
 emit parts/ring.stl         "$(drop ring) ring = ring | rot(0, -90, 0) | align_z0(0)"
 emit parts/ring_driver.stl  "$(drop ring_driver) ring_driver = ring_driver | align_z0(0)"
+emit parts/back_panel.stl   "$(drop panel) panel = panel | rot(90, 0, 0) | align_z0(0)"

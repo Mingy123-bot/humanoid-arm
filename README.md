@@ -16,7 +16,8 @@ Requires only `npx -y sculta-3d` (no local install). Outputs:
 | `humanoid.glb` | full assembly, materials, motor included as reference |
 | `preview.png` | 4-view studio render |
 | `blueprint.svg` | dimensioned vector drawing |
-| `parts/torso.stl` | torso: solid floor, 1.5 mm motor pocket, shelf with a back-open U-slot, legs + head fused, left shoulder stub (upright) |
+| `parts/torso.stl` | torso: solid floor, 1.5 mm motor pocket, shelf, 4 full-depth back-panel screw columns, legs + head fused, left shoulder stub — **exported front-face-down** (46.2 mm tall on the bed) |
+| `parts/back_panel.stl` | 3 mm back plate, 4× M3 clearance holes, bottom-centre notch for the motor connector/cable (prints flat) |
 | `parts/drive_pinion.stl` | 20T bevel on the motor shaft (big end down) |
 | `parts/arm_geared.stl` | 20T bevel + journal + neck + rounded square drive, one printed piece |
 | `parts/arm.stl` | arm with square socket — print twice (right + left) |
@@ -25,11 +26,15 @@ Requires only `npx -y sculta-3d` (no local install). Outputs:
 
 ## Mechanism
 
-- **Motor is held by its height, no motor screws.** It drops into a pocket on the torso floor:
-  the two side walls + front wall are 1.5 mm thick, 34.1 mm tall, sized 42.2 mm across so they
-  flex 0.05 mm/side onto the 42.3 mm motor. The floor carries it and the shelf above is its
-  ceiling, so nothing can move in Z. Back of the pocket is open — the motor slides in from the
-  open back. Point the PH-6P connector out that open back.
+- **Motor is captured in Z by the pocket floor + shelf** (34.1 mm gap for the 34 mm body, no motor
+  screws) and **pinched in Y between the pocket's front wall (y=+21.1) and the back panel**
+  (y=-21.2): the torso's back face is flush with the motor's back face, so closing the panel
+  clamps it — 42.3 mm motor in a 42.3 mm gap. The two 1.5 mm side walls are 42.2 mm apart, i.e.
+  0.05 mm/side flex grip in X.
+- **Back panel** (3 mm, 58×75.6) sits flush on the torso's back face, 4× M3×10 screws into
+  M3×6×5 heat-set inserts (Ø4.7 holes) in four Ø7.6 screw columns that run the **full 46.2 mm
+  depth** to the front face — they print as vertical tubes when the torso is printed front-face
+  down. A 20×15 mm notch at the bottom centre lets the PH-6P connector and its cable out.
 - `drive_pinion` sits on the 5 mm shaft (5.1 mm bore + 2.8 mm grub-screw hole). Its Ø18 flange
   stops on the motor's Ø22 boss, so the pinion height (and the bevel mesh) is a hard stop.
 - `arm_geared` is the driven bevel: axis horizontal, journal running in the shoulder bore, a
@@ -44,10 +49,10 @@ Requires only `npx -y sculta-3d` (no local install). Outputs:
 
 ## Assembly order
 
-No motor screws, no back panel, open back the whole way.
+The back panel goes on last; no motor screws, the pocket + panel hold the motor.
 
-1. Slide the motor into the pocket from the open back, connector pointing back. It clicks in
-   between the thin walls and is captured floor-to-shelf by its 34 mm height.
+1. Slide the motor into the pocket from the back, connector pointing back. It clicks in between
+   the thin walls and sits captured floor-to-shelf by its 34 mm height.
 2. Drop `drive_pinion` over the shaft from above through the shelf's back-open U-slot; its Ø18
    flange stops on the motor boss. Tighten the M3 grub screw.
 3. Insert `arm_geared` from inside the cavity and push it out through the Ø13.6 shoulder bore
@@ -57,6 +62,9 @@ No motor screws, no back panel, open back the whole way.
    on the wall (4 mm). Pull the driver off.
 5. Slide `arm` onto the square drive, one **M3×8** self-tapping screw through the hub; second
    `arm` onto the left stub, same screw.
+6. Press the four **M3×6×5 heat-set inserts** into the Ø4.7 back-panel holes, flush at the back
+   face. Put `back_panel` on and drive **4× M3×10** through it. Closing the panel pinches the
+   motor in Y; the connector exits through the notch.
 
 ## What is approximated (read before trusting it as a gearbox)
 
@@ -72,8 +80,9 @@ No motor screws, no back panel, open back the whole way.
 - **The pocket is a friction grip.** 0.05 mm/side interference on 1.5 mm walls — if your motor
   is at the 42.3 mm max it will need a firm push; if it prints tight, sand the walls or the
   pocket floor rather than scaling the part.
-- **Print quirks:** torso prints upright; the shelf bridges the 52 mm cavity supported by the
-  pocket walls; the cavity roof bridges ~44 mm (cosmetic, it is just clearance); both gears carry
+- **Print quirks:** torso prints front-face-down; the 4 screw columns are vertical tubes from the
+  bed, the shelf and pocket walls stand vertical; the legs/feet stick out sideways and want
+  support; the cavity roof bridges ~44 mm (cosmetic, it is just clearance); both gears carry
   a 45° hub flare instead of a flat annulus.
 
 ## Verified (strict mode, all parts WT=ok NM=0)
@@ -86,10 +95,16 @@ No motor screws, no back panel, open back the whole way.
 - ring slid over the square drive → **no intersection** (Ø12.4 bore clears the Ø12.0 drive)
 - driver slid over the square drive → **no intersection** (Ø12.2 bore, 0.1 mm/side clearance)
 - `arm_geared` outboard of the wall: max radius 6.30 (Ø12.6) vs the Ø13.6 bore
-- All six exported STLs: closed manifold (0 non-manifold edges), sitting on Z=0.
+- insert holes: Ø4.7 clear right through all 46.2 mm (Ø4.6 probe ∩ torso = empty); column wall
+  ring present at the front face (10.2 mm³ on a 0.4 mm slab)
+- motor in Y: 42.3 mm box in the 42.3 mm gap front wall → panel face, coplanar both sides (0 mm³)
+- All seven exported STLs: closed manifold (0 non-manifold edges), sitting on Z=0.
 
 ## BOM
 
 - 1× NEMA 17 42×34 (B0878 type), 34 mm body, Ø22 boss, 5 mm D-shaft 22 mm, 31 mm hole pattern
-- 1× M3 grub screw (pinion), 2× M3×8 self-tapping (arms) — no motor screws needed
-- ~132 cm³ filament: torso 106.3, arm 2× 8.3, arm_geared 6.5, pinion 2.5, ring 0.5, driver 4.6
+- 4× M3×6×5 heat-set inserts + 4× M3×10 (back panel); 1× M3 grub screw (pinion); 2× M3×8
+  self-tapping (arms) — no motor screws
+- ~135 cm³ filament: torso 103.5, back panel 12.1, arm 2× 8.3, arm_geared 6.5, pinion 2.5,
+  ring 0.5, driver 4.9
+- print note: torso front-face-down; legs/feet stick out sideways, so they need support there
