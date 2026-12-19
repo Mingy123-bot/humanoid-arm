@@ -30,7 +30,9 @@ Requires only `npx -y sculta-3d` (no local install). Outputs:
   stops on the motor's Ø22 boss, so the pinion height (and the bevel mesh) is set by a hard stop,
   not by eye.
 - `arm_geared` is the driven bevel: axis horizontal, hub is the shoulder journal running in the
-  torso wall bore, plus a 10×10 square drive outside the wall.
+  torso wall bore, plus a rounded 10×10 square drive outside the wall. Axial thrust is taken by
+  a Ø20 flange on the **inside** face of the wall (a collar outside the wall cannot pass the
+  bore), and its neck is the axial shoulder the arm butts against.
 - The arm slides onto the square drive and is retained by one M3 self-tapping screw; the same
   `arm.stl` fits the static left stub.
 
@@ -46,8 +48,11 @@ between them. It goes in **from the back**, through the open shell, before the p
 3. Drop `drive_pinion` over the shaft from above; its Ø18 flange stops on the motor boss, which
    fixes the pinion height and therefore the bevel mesh. Tighten the M3 grub screw through the
    hub from the back.
-4. Slide `arm_geared` in from the back opening: journal into the +X wall bore, teeth into mesh
-   with the pinion. Captured axially by the thrust collar (inboard) and the arm (outboard).
+4. Insert `arm_geared` from the cavity: everything outboard of the wall is ≤ Ø12.6 (journal
+   Ø11.6, neck Ø12.6, rounded 10×10 drive Ø12.6) so it slides straight through the Ø13.6 bore
+   with 0.5 mm radial clearance (1.0 mm at the journal). Push it out until the thrust flange on
+   the *inside* of the wall seats on the wall's inner face; twist it as you go so the teeth
+   ride into the pinion's tooth spaces. The arm's inner face then lands on the Ø12.6 neck.
 5. Slide `arm` onto the square drive, one **M3×8** self-tapping screw through the hub; slide the
    second `arm` onto the left stub and screw it the same way.
 6. **4× M3×12** through `back_panel` into the four lugs inside the shell rim. Body closed.
@@ -76,9 +81,10 @@ between them. It goes in **from the back**, through the open shell, before the p
 - `clearance(drive_pinion, nema17)` → CONTACT on the motor boss (pinion height datum)
 - insertion probe: torso ∩ motor sweep (42.3 × 40 body + Ø22 boss + Ø5 shaft slid from y=-25 to y=0)
   is **empty** — the motor goes in from the back without touching anything
+- `arm_geared` outboard of the wall face: max radius **6.30** (Ø12.6) vs the Ø13.6 bore → 0.5 mm
+  radial all the way through; thrust face is a 1.2 mm ring at x=26 on the wall's inner face
 - `clearance(torso, drive_pinion)` → 2.39 mm at the shelf slot; `clearance(drive_pinion, nema17)`
   → CONTACT on the motor boss (pinion height datum)
-- torso ∩ Ø13.58 cylinder through the shoulder bore is **empty** (1.0 mm radial on the journal)
 - `clearance(arm, arm_geared)` → CONTACT at the hub shoulder
 - All five exported STLs: closed manifold (0 non-manifold edges), sitting on Z=0.
 
