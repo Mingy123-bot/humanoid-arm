@@ -1,7 +1,9 @@
-# NEMA 17 humanoid, single motorised shoulder via 45deg bevel pair.
+# NEMA 17 humanoid (42x34 motor), single motorised shoulder via 45deg bevel pair.
 # Z-up, all dimensions mm. Apex of both bevel pitch cones sits at (0,0,0) = shoulder height.
-# Overall height 148.5 mm (head top z=+50, feet z=-98.5).
-# Assembly: motor slides in from the OPEN BACK (the legs block any bottom-up insertion),
+# Overall height 140.6 mm (head top z=+50, feet z=-90.6).
+# Torso is open-backed: the motor slides in from the back into a 1.5 mm-wall pocket and is
+# captured by its 34 mm height between the floor and the shelf - no motor screws. The shoulder
+# gear goes in through the bore from inside; the ring is hammered onto its neck from outside.
 units("mm")
 
 # ---- shared gear numbers -------------------------------------------------
@@ -15,31 +17,37 @@ tap  = s_in - 1       # deform taper factor, apex lands exactly on z = 0
 r_rt = rp - 1.25 * m  # root radius at the big end 10.9375, used for the hub flare
 bore = 2.55           # 5.1 dia bore for the 5 mm NEMA 17 shaft
 
+# ---- motor height stack: flange seats under the shelf, body stands on the floor ----
+z_flange = -19.5      # motor output face = shelf underside
+mh       = 34.1       # pocket height: 34.0 motor + 0.1
+z_floor  = z_flange - mh   # -53.6, floor top face
+z_base   = z_floor - 3.0   # -56.6, torso outer bottom
+
 # ---- bevel blank: involute spur gear tapered into a 45deg pitch cone ------
 # local z: 0 = big end, hw = small end, apex is at z = +rp
 def _bev() = gear(zt, module=m, h=hw, bore=0, z0=0)
   | deform("taper", axis=z, factor=tap)
 
-# ---- NEMA 17 reference (not printed) -------------------------------------
-nema17 = box(42.3, 42.3, 40, z0=-59.5)
-  | add(cyl(11, 2, z0=-19.5))
-  | add(cyl(2.5, 22, z0=-19.5))
+# ---- motor reference: 42x34 series B0878 (not printed) -------------------
+nema17 = box(42.3, 42.3, 34, z0=z_floor + 0.1)
+  | add(cyl(11, 2, z0=z_flange))
+  | add(cyl(2.5, 22, z0=z_flange))
+  | add(box(16, 5, 10, at=(0, -23.65, -48.5)))         # PH-6P connector, points out the open back
   | mat("nema17_steel", color=(0.20, 0.21, 0.23), metallic=0.8, roughness=0.45)
 
 # ---- drive pinion: sits on the motor shaft, axis +Z, apex up -------------
 drive_pinion = _bev()
   | move(0, 0, -12.5)                                  # big end z=-12.5, apex z=0
-  | add(cyl(8, 7, z0=-15.5))                           # hub, bottom lands on the shelf top
+  | add(cyl(8, 7, z0=-15.5))                           # hub
   | add(cone(8, r_rt, 3, z0=-15.5))                    # ~45deg flare into the gear back
-  | add(cyl(9, 2, z0=-17.5))                           # flange stops on the motor boss -> sets pinion height, flat print base
+  | add(cyl(9, 2, z0=-17.5))                           # flange stops on the motor boss
   | cut(cyl(bore, 14, z0=-18))                         # shaft bore through
   | cut(cyl(1.4, 16, axis=y, at=(0, 0, -14)))          # M3 grub-screw hole
   | mat("brass", color=(0.82, 0.66, 0.28), metallic=0.85, roughness=0.30)
 
 # ---- driven gear: axis +X, hub = journal + square drive for the arm ------
-# Everything outboard of the wall must fit the 13.6 dia shoulder bore, so the part is pushed in
-# from inside the cavity: journal 11.6 + neck 12.6 + rounded 10x10 drive (max 12.6) all pass.
-# Axial thrust is taken by a flange on the INSIDE of the wall face, not a collar outside it.
+# everything outboard of the wall is <= 12.6 dia so it slides in through the 13.6 bore;
+# thrust is taken by a flange inside the wall, the hammered ring locks it from outside.
 arm_geared = _bev()
   | rot(0, 0, 180 / zt)                                # tooth phase for meshing
   | rot(0, -90, 0)                                     # local +z -> world -X
@@ -48,59 +56,72 @@ arm_geared = _bev()
   | add(cone(5.8, r_rt, 5.14, z0=0) | rot(0, -90, 0) | move(17.64, 0, 0))   # 45deg flare x 12.5..17.64
   | add(cyl(10, 4, axis=x, at=(22, 0, 0)))             # thrust flange x 20..24
   | add(cone(8, 10, 2, z0=0) | rot(0, -90, 0) | move(26, 0, 0))      # 45deg ramp, 1.2 mm thrust face at x=26
-  | add(box(12, 10, 10, at=(39, 0, 0)) | intersect(cyl(6.3, 14, axis=x, at=(39, 0, 0))))   # rounded square drive x 33..45
-  | add(cyl(6.3, 4, axis=x, at=(31, 0, 0)))            # neck x 29..33, arm shoulder
+  | add(box(12, 10, 10, at=(39, 0, 0)) | intersect(cyl(6.0, 14, axis=x, at=(39, 0, 0))))   # rounded square drive x 33..45, 12.0 across corners
+  | add(cyl(6.3, 4, axis=x, at=(31, 0, 0)))            # neck x 29..33: ring seat + arm shoulder
   | cut(cyl(1.3, 24, axis=y, at=(39, 0, 0)))           # M3 self-tap arm screw
   | mat("brass_arm", color=(0.80, 0.62, 0.26), metallic=0.85, roughness=0.32)
+
+# ---- retaining ring: hammered onto the 12.6 neck, fills the wall-to-arm gap ----
+# bore 12.4 on a 12.6 neck = 0.1 mm/side interference; 4 mm long = x 29..33
+ring = cyl(9, 4, z0=0)
+  | cut(cyl(6.2, 6, z0=-1))                            # 12.4 bore
+  | cut(cone(6.7, 6.2, 1, z0=0))                       # lead-in chamfer on the leading face
+  | rot(0, 90, 0)
+  | move(29, 0, 0)                                     # x 29..33
+  | mat("steel", color=(0.62, 0.66, 0.72), metallic=0.7, roughness=0.35)
+
+# ---- ring driver: tube that slides over the square drive and pushes the ring on ----
+# bore 12.2 over the 12.0 square drive = 0.1 mm/side clearance; slides past it to push the ring
+ring_driver = cyl(10, 25, z0=0)
+  | cut(cyl(6.1, 27, z0=-1))                           # 12.2 bore
+  | cut(cone(6.1, 6.7, 1, z0=24))                      # lead-in
+  | move(60, 0, -90.6)                                 # parked next to the model
+  | mat("steel", color=(0.62, 0.66, 0.72), metallic=0.7, roughness=0.35)
 
 # ---- arm (prints flat, identical left + right) ---------------------------
 arm = cyl(9.5, 12, axis=x, at=(39, 0, 0))              # shoulder hub x 33..45
   | cut(box(20, 10.1, 10.1, at=(39, 0, 0)))            # square socket
   | cut(cyl(1.3, 24, axis=y, at=(39, 0, 0)))           # M3 self-tap into the stub
-  | add(box(10, 12, 36, at=(39, 0, -27)))              # upper arm z -9..-45
-  | add(box(8.5, 10, 28, at=(39, 1, -59)))             # forearm z -45..-73
-  | add(box(9, 12, 11, at=(39, 1, -78.5)))             # hand z -73..-84
+  | add(box(10, 12, 29, at=(39, 0, -23.5)))            # upper arm z -38..-9
+  | add(box(8.5, 10, 19, at=(39, 1, -47.5)))           # forearm z -57..-38
+  | add(box(9, 12, 10, at=(39, 1, -62)))               # hand z -67..-57
   | mat("shell", color=(0.30, 0.52, 0.78), metallic=0.1, roughness=0.55)
 
 arm_left = arm | move(-78, 0, 0)                       # same part, other stub
 
-# ---- torso: shell, motor shelf, legs, head -------------------------------
-_cav  = box(52, 62, 77, at=(0, -9, -22.5))             # open-backed cavity -61..16 (1.5 under the motor)
-_shelf = box(54, 44, 3.5, at=(0, 0, -17.75))            # motor shelf -19.5..-16
-_sh   = [cyl(1.7, 8, at=(-15.5 + 31 * (i % 2), -15.5 + 31 * floor(i / 2), -17.75)) for i in range(4)]
-_lug  = [cyl(2.2, 20, axis=y, at=(24.5 - 49 * (i % 2), -15, 11.5 - 67 * floor(i / 2))) for i in range(4)]
+# ---- torso: floor + motor pocket + shelf + legs + head, open back -------
+_cav  = box(52, 62, 69.6, at=(0, -9, -18.8))           # cavity x+-26, y -40..22, z -53.6..16
+_shelf = box(54, 44, 3.5, at=(0, 0, -17.75))            # shelf z -19.5..-16, motor flange bears here
+_ph   = z_flange - z_floor                               # pocket wall height 34.1
+_pz   = (z_flange + z_floor) / 2                          # pocket wall mid height -36.55
+_pock = box(1.5, 45.2, _ph, at=(21.85, 0, _pz))          # right pocket wall  x 21.1..22.6
+  | add(box(1.5, 45.2, _ph, at=(-21.85, 0, _pz)))        # left pocket wall
+  | add(box(45.2, 1.5, _ph, at=(0, 21.85, _pz)))         # front pocket wall (back stays open)
 
 _head = box(30, 26, 26, at=(0, 0, 37)) | bevel(vertical, 3.5, segs=3)
-_head = _head | add(box(4, 18, 5, at=(14, 0, 39)))     # visor
 
-torso = box(58, 50, 83, z0=-64)                         # x +-29, y +-25, z -64..19
+torso = box(58, 50, 75.6, z0=z_base)                    # x +-29, y +-25, z -56.6..19
   | cut(_cav)
   | add(_shelf)
-  | cut(cyl(11.4, 8, at=(0, 0, -17.75)))                # U-slot: shaft + 22 mm boss slide in from the back
+  | add(_pock)                                          # 1.5 mm pocket walls: flex to grip the motor
+  | cut(cyl(11.4, 8, at=(0, 0, -17.75)))                # U-slot for the shaft + 22 boss
   | cut(box(22.8, 40, 8, at=(0, -20, -17.75)))          # ... open through the shelf's back edge
-  | cut(_sh)                                            # 4x M3 motor screws
-  | cut(cyl(6.8, 12, axis=x, at=(27.5, 0, 0)))          # shoulder bore 13.6 dia for the 11.6 journal -> 1.0 mm radial
-  | add(box(15, 22, 30, at=(18, 2, -78.5)))             # right leg
-  | add(box(15, 22, 30, at=(-18, 2, -78.5)))            # left leg
-  | add(box(15, 28, 6, at=(18, 5, -95.5)))              # right foot
-  | add(box(15, 28, 6, at=(-18, 5, -95.5)))             # left foot
-  | cut(box(43.6, 43.6, 14, at=(0, 0, -63)))            # cable / connector relief under the motor
+  | cut(cyl(6.8, 12, axis=x, at=(27.5, 0, 0)))          # shoulder bore 13.6 for the 11.6 journal
+  | add(box(15, 22, 30, at=(18, 2, -71.1)))             # right leg, fused into the floor
+  | add(box(15, 22, 30, at=(-18, 2, -71.1)))            # left leg
+  | add(box(15, 28, 6, at=(18, 5, -87.6)))              # right foot
+  | add(box(15, 28, 6, at=(-18, 5, -87.6)))             # left foot
   | add(cyl(7, 6, at=(0, 0, 22)))                       # neck
   | add(_head)                                          # head
   | add(cyl(8, 4, axis=x, at=(-31, 0, 0)))              # left shoulder collar x -33..-29
   | add(box(12, 10, 10, at=(-39, 0, 0)))                # left square stub x -45..-33
   | cut(cyl(1.3, 24, axis=y, at=(-39, 0, 0)))           # M3 self-tap for the left arm
-  | add(_lug)                                            # 4 back-panel screw lugs
-  | cut([cyl(1.3, 12, axis=y, at=(24.5 - 49 * (i % 2), -19, 11.5 - 67 * floor(i / 2))) for i in range(4)])
   | mat("shell_white", color=(0.88, 0.89, 0.90), metallic=0.0, roughness=0.5)
 
-# ---- back panel: screws on last, after motor + gears are in --------------
-panel = box(58, 3, 83, at=(0, -26.5, -22.5))             # closes the shell, y -28..-25, z -64..19
-  | cut([cyl(1.7, 10, axis=y, at=(24.5 - 49 * (i % 2), -26.5, 11.5 - 67 * floor(i / 2))) for i in range(4)])
-  | mat("shell_white", color=(0.88, 0.89, 0.90), metallic=0.0, roughness=0.5)
-
-clearance(panel, torso)
 clearance(torso, arm_geared)
+clearance(ring, torso)
+clearance(ring, arm_geared)      # INTERSECTING by design: 0.1/side press fit on the neck
+clearance(ring_driver, arm_geared)   # 0.1/side clearance over the square drive
 clearance(drive_pinion, arm_geared)
-clearance(nema17, torso)
+clearance(nema17, torso)         # INTERSECTING by design: 0.05/side pocket grip
 clearance(arm, arm_geared)
